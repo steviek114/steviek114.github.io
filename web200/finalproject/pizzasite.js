@@ -17,6 +17,7 @@ const mediumCrust = document.getElementById("crust-medium");
 const largeCrust = document.getElementById("crust-large");
 const extraLargeCrust = document.getElementById("crust-extra-large");
 
+const toppingsList = document.getElementById("toppings-list");
 const toppingBoxes = document.getElementsByClassName("topping");
 // This allows me to grab all the toppings in a list so I can loop through them
 
@@ -33,6 +34,50 @@ const displaySubtotal = document.getElementById("display-subtotal");
 const displayTax = document.getElementById("display-tax");
 const displayTotal = document.getElementById("display-total");
 const orderMessage = document.getElementById("order-message");
+
+function loadToppings() {
+  fetch("toppings.json")
+    .then(function (response) {
+      return response.json();
+    })
+    .then(function (toppingsData) {
+      toppingsList.innerHTML = "";
+
+      for (let i = 0; i < toppingsData.length; i++) {
+        const topping = toppingsData[i];
+
+        const label = document.createElement("label");
+        label.className = "option-item";
+        label.setAttribute("for", topping.id);
+
+        const leftSpan = document.createElement("span");
+        leftSpan.className = "option-label";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.id = topping.id;
+        checkbox.className = "topping";
+        checkbox.value = topping.name;
+        checkbox.dataset.price = topping.price;
+
+        const nameText = document.createTextNode(" " + topping.name);
+
+        const priceSpan = document.createElement("span");
+        priceSpan.textContent = "+$" + Number(topping.price).toFixed(2);
+
+        leftSpan.appendChild(checkbox);
+        leftSpan.appendChild(nameText);
+        label.appendChild(leftSpan);
+        label.appendChild(priceSpan);
+        toppingsList.appendChild(label);
+      }
+
+      updateOrder();
+    })
+    .catch(function () {
+      toppingsList.textContent = "Could not load toppings.";
+    });
+}
 
 // My next step is reading quantity and crust size conditions, starting the updateOrder function, and using Number to turn the typed quantity into a number. Use if and else if conditions to figure out crust size and price
 
@@ -68,10 +113,15 @@ function updateOrder() {
   for (let i = 0; i < toppingBoxes.length; i++) {
     if (toppingBoxes[i].checked) {
       selectedToppings.push(toppingBoxes[i].value);
-      toppingsCost = toppingsCost + prices.topping;
+      const itemPrice = Number(toppingBoxes[i].dataset.price);
+      if (itemPrice > 0) {
+        toppingsCost = toppingsCost + itemPrice;
+      } else {
+        toppingsCost = toppingsCost + prices.topping;
+      }
     }
   }
-  // When toppingBoxes[i].checked is true, .push(...) adds that topping's name into selectedToppings, and toppingsCost increases by prices.topping
+  // When toppingBoxes[i].checked is true, .push(...) adds that topping's name into selectedToppings, and toppingsCost increases by that topping's price
 
   // For the fourth step I'm going to calculate the single pizza cost, subtotal, and total with tax, then pack all customer, pizza, and price information into one customerOrder object
 
@@ -147,6 +197,7 @@ form.addEventListener("reset", function () {
 });
 
 updateOrder();
+loadToppings();
 
 //For my 7th step, I'm validating the fields on form sumbission//
 
