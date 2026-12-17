@@ -56,66 +56,10 @@
           </div>
         </section>
 
-        <!-- 2. Toppings (Checkboxes - 7 Options) -->
+        <!-- 2. Toppings (Loaded from toppings.json) -->
         <section class="card">
           <h2>2. Select Toppings</h2>
-          <div class="option-group">
-            <label class="option-item" for="top-pepperoni">
-              <span class="option-label">
-                <input type="checkbox" id="top-pepperoni" class="topping" value="Pepperoni" data-price="1.50" />
-                Pepperoni
-              </span>
-              <span>+$1.50</span>
-            </label>
-
-            <label class="option-item" for="top-mushrooms">
-              <span class="option-label">
-                <input type="checkbox" id="top-mushrooms" class="topping" value="Mushrooms" data-price="1.25" />
-                Mushrooms
-              </span>
-              <span>+$1.25</span>
-            </label>
-
-            <label class="option-item" for="top-onions">
-              <span class="option-label">
-                <input type="checkbox" id="top-onions" class="topping" value="Onions" data-price="1.00" />
-                Onions
-              </span>
-              <span>+$1.00</span>
-            </label>
-
-            <label class="option-item" for="top-sausage">
-              <span class="option-label">
-                <input type="checkbox" id="top-sausage" class="topping" value="Sausage" data-price="1.50" />
-                Sausage
-              </span>
-              <span>+$1.50</span>
-            </label>
-
-            <label class="option-item" for="top-peppers">
-              <span class="option-label">
-                <input type="checkbox" id="top-peppers" class="topping" value="Green Peppers" data-price="1.00" />
-                Green Peppers
-              </span>
-              <span>+$1.00</span>
-            </label>
-
-            <label class="option-item" for="top-olives">
-              <span class="option-label">
-                <input type="checkbox" id="top-olives" class="topping" value="Black Olives" data-price="1.25" />
-                Black Olives
-              </span>
-              <span>+$1.25</span>
-            </label>
-
-            <label class="option-item" for="top-cheese">
-              <span class="option-label">
-                <input type="checkbox" id="top-cheese" class="topping" value="Extra Cheese" data-price="1.75" />
-                Extra Cheese
-              </span>
-              <span>+$1.75</span>
-            </label>
-          </div>
+          <div id="toppings-list" class="option-group"></div>
         </section>
 
         <!-- 3. Customer Information Form Fields -->
