@@ -30,14 +30,21 @@ const orderNotes = document.getElementById("order-notes");
 const displayQty = document.getElementById("display-qty");
 const displayCrust = document.getElementById("display-crust");
 const displayToppings = document.getElementById("display-toppings");
+const orderItemsList = document.getElementById("order-items-list");
 const displaySubtotal = document.getElementById("display-subtotal");
 const displayTax = document.getElementById("display-tax");
 const displayTotal = document.getElementById("display-total");
 const orderMessage = document.getElementById("order-message");
+const addPizzaBtn = document.getElementById("add-pizza-btn");
+
+const pizzaCart = [];
 
 function loadToppings() {
   fetch("toppings.json")
     .then(function (response) {
+      if (!response.ok) {
+        throw new Error("HTTP " + response.status);
+      }
       return response.json();
     })
     .then(function (toppingsData) {
@@ -74,14 +81,13 @@ function loadToppings() {
 
       updateOrder();
     })
-    .catch(function () {
-      toppingsList.textContent = "Could not load toppings.";
+    .catch(function (error) {
+      console.error("Toppings fetch failed:", error);
+      toppingsList.textContent = "Could not load toppings (" + error.message + ").";
     });
 }
 
-// My next step is reading quantity and crust size conditions, starting the updateOrder function, and using Number to turn the typed quantity into a number. Use if and else if conditions to figure out crust size and price
-
-function updateOrder() {
+function buildDraftPizza() {
   let qty = Number(qtyInput.value);
   if (qty < 1) {
     qty = 1;
@@ -104,11 +110,8 @@ function updateOrder() {
     crustName = "Extra Large";
   }
 
-  // My third step is to create an empty array for toppings and a running total topping cost. Using a for loop and if condition to check every checkbox
-
   const selectedToppings = [];
   let toppingsCost = 0;
-  // Toppings cost starts at zero
 
   for (let i = 0; i < toppingBoxes.length; i++) {
     if (toppingBoxes[i].checked) {
@@ -121,12 +124,80 @@ function updateOrder() {
       }
     }
   }
-  // When toppingBoxes[i].checked is true, .push(...) adds that topping's name into selectedToppings, and toppingsCost increases by that topping's price
+
+  const unitPrice = crustPrice + toppingsCost;
+
+  return {
+    crust: crustName,
+    crustPrice: crustPrice,
+    toppings: selectedToppings,
+    toppingsCost: toppingsCost,
+    quantity: qty,
+    unitPrice: unitPrice,
+    lineSubtotal: unitPrice * qty
+  };
+}
+
+function renderCart() {
+  orderItemsList.innerHTML = "";
+
+  if (pizzaCart.length === 0) {
+    const emptyItem = document.createElement("li");
+    emptyItem.textContent = "No pizzas added yet";
+    orderItemsList.appendChild(emptyItem);
+    return;
+  }
+
+  for (let i = 0; i < pizzaCart.length; i++) {
+    const item = pizzaCart[i];
+    const li = document.createElement("li");
+
+    const toppingsText = item.toppings.length > 0 ? item.toppings.join(", ") : "No toppings";
+    li.textContent =
+      item.quantity +
+      "x " +
+      item.crust +
+      " (" +
+      toppingsText +
+      ") - $" +
+      item.lineSubtotal.toFixed(2) +
+      " ";
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.textContent = "Remove";
+    removeBtn.addEventListener("click", function () {
+      pizzaCart.splice(i, 1);
+      updateOrder();
+    });
+
+    li.appendChild(removeBtn);
+    orderItemsList.appendChild(li);
+  }
+}
+
+// My next step is reading quantity and crust size conditions, starting the updateOrder function, and using Number to turn the typed quantity into a number. Use if and else if conditions to figure out crust size and price
+
+function updateOrder() {
+  const draftPizza = buildDraftPizza();
+
+  // My third step is to create an empty array for toppings and a running total topping cost. Using a for loop and if condition to check every checkbox
+
+  const selectedToppings = draftPizza.toppings;
+  const toppingsCost = draftPizza.toppingsCost;
+  // Toppings cost is calculated from every checked checkbox in toppingBoxes
 
   // For the fourth step I'm going to calculate the single pizza cost, subtotal, and total with tax, then pack all customer, pizza, and price information into one customerOrder object
 
-  const singlePizza = crustPrice + toppingsCost;
-  const subtotal = singlePizza * qty;
+  let cartSubtotal = 0;
+  let totalPizzaCount = 0;
+
+  for (let i = 0; i < pizzaCart.length; i++) {
+    cartSubtotal = cartSubtotal + pizzaCart[i].lineSubtotal;
+    totalPizzaCount = totalPizzaCount + pizzaCart[i].quantity;
+  }
+
+  const subtotal = pizzaCart.length > 0 ? cartSubtotal : draftPizza.lineSubtotal;
   const taxAmount = subtotal * prices.tax;
   const total = subtotal + taxAmount;
 
@@ -140,12 +211,14 @@ function updateOrder() {
     },
     // .trim() removes accidental spaces at the start or end of text inputs
     pizza: {
-      crust: crustName,
+      crust: draftPizza.crust,
       toppings: selectedToppings,
-      quantity: qty
+      quantity: draftPizza.quantity,
+      items: pizzaCart,
+      totalCount: totalPizzaCount
     },
     pricing: {
-      crustPrice: crustPrice,
+      crustPrice: draftPizza.crustPrice,
       toppingsCost: toppingsCost,
       subtotal: subtotal,
       tax: taxAmount,
@@ -157,7 +230,8 @@ function updateOrder() {
   // For my fifth step we will update the order display on the page. Writing the values from customerOrder into the summary elements using .textContent, and using if/else condition when no toppings are selected
 
   displayQty.textContent = customerOrder.pizza.quantity;
-  displayCrust.textContent = customerOrder.pizza.crust + " ($" + crustPrice.toFixed(2) + ")";
+  displayCrust.textContent =
+    customerOrder.pizza.crust + " ($" + draftPizza.crustPrice.toFixed(2) + ")";
 
   displayToppings.innerHTML = "";
   if (customerOrder.pizza.toppings.length === 0) {
@@ -172,6 +246,8 @@ function updateOrder() {
     }
   }
 
+  renderCart();
+
   displaySubtotal.textContent = "$" + customerOrder.pricing.subtotal.toFixed(2);
   displayTax.textContent = "$" + customerOrder.pricing.tax.toFixed(2);
   displayTotal.textContent = "$" + customerOrder.pricing.total.toFixed(2);
@@ -179,21 +255,35 @@ function updateOrder() {
 
   return customerOrder;
 }
+
+addPizzaBtn.addEventListener("click", function () {
+  const draftPizza = buildDraftPizza();
+  pizzaCart.push(draftPizza);
+
+  for (let i = 0; i < toppingBoxes.length; i++) {
+    toppingBoxes[i].checked = false;
+  }
+  qtyInput.value = "1";
+  orderMessage.textContent = "";
+  updateOrder();
+});
+
 // For my 6th step I'm adding event listeners so the order summary updates whenever the user changes an option or types a quantity, and call updateOrder once to set the starting display
 
-form.addEventListener("change", function() {
-    updateOrder();
+form.addEventListener("change", function () {
+  updateOrder();
 });
 
 qtyInput.addEventListener("input", function () {
-    updateOrder();
+  updateOrder();
 });
 
 form.addEventListener("reset", function () {
-    orderMessage.textContent = "";
-    setTimeout(function () {
-        updateOrder();
-    }, 0);
+  pizzaCart.length = 0;
+  orderMessage.textContent = "";
+  setTimeout(function () {
+    updateOrder();
+  }, 0);
 });
 
 updateOrder();
@@ -202,24 +292,26 @@ loadToppings();
 //For my 7th step, I'm validating the fields on form sumbission//
 
 form.addEventListener("submit", function (event) {
-    event.preventDefault();
-    const currentOrder = updateOrder();
-    if (
-        currentOrder.customer.name === "" ||
-        currentOrder.customer.email === "" ||
-        currentOrder.customer.phone === "" ||
-        currentOrder.customer.address === ""
-    ) {
+  event.preventDefault();
+  const currentOrder = updateOrder();
+  if (
+    currentOrder.customer.name === "" ||
+    currentOrder.customer.email === "" ||
+    currentOrder.customer.phone === "" ||
+    currentOrder.customer.address === ""
+  ) {
     orderMessage.textContent = "Please fill in your name, email, phone, and address.";
+  } else if (pizzaCart.length === 0) {
+    orderMessage.textContent = "Please click 'Add Pizza to Order' before submitting.";
   } else {
     orderMessage.textContent =
       "Thank you, " +
       currentOrder.customer.name +
       "! Order confirmed for " +
-      currentOrder.pizza.quantity +
-      " " +
-      currentOrder.pizza.crust +
-      " pizza(s). Total: $" +
+      currentOrder.pizza.totalCount +
+      " pizza(s) across " +
+      pizzaCart.length +
+      " item(s). Total: $" +
       currentOrder.pricing.total.toFixed(2);
   }
 });
