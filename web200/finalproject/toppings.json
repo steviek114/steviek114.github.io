@@ -1,0 +1,9 @@
+[
+  { "id": "top-pepperoni", "name": "Pepperoni", "price": 1.50 },
+  { "id": "top-mushrooms", "name": "Mushrooms", "price": 1.25 },
+  { "id": "top-onions", "name": "Onions", "price": 1.00 },
+  { "id": "top-sausage", "name": "Sausage", "price": 1.50 },
+  { "id": "top-peppers", "name": "Green Peppers", "price": 1.00 },
+  { "id": "top-olives", "name": "Black Olives", "price": 1.25 },
+  { "id": "top-cheese", "name": "Extra Cheese", "price": 1.75 }
+]
