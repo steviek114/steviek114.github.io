@@ -29,6 +29,8 @@ const orderNotes = document.getElementById("order-notes");
 const displayQty = document.getElementById("display-qty");
 const displayCrust = document.getElementById("display-crust");
 const displayToppings = document.getElementById("display-toppings");
+const displaySubtotal = document.getElementById("display-subtotal");
+const displayTax = document.getElementById("display-tax");
 const displayTotal = document.getElementById("display-total");
 const orderMessage = document.getElementById("order-message");
 
@@ -75,7 +77,8 @@ function updateOrder() {
 
   const singlePizza = crustPrice + toppingsCost;
   const subtotal = singlePizza * qty;
-  const total = subtotal + subtotal * prices.tax;
+  const taxAmount = subtotal * prices.tax;
+  const total = subtotal + taxAmount;
 
   const customerOrder = {
     customer: {
@@ -95,6 +98,7 @@ function updateOrder() {
       crustPrice: crustPrice,
       toppingsCost: toppingsCost,
       subtotal: subtotal,
+      tax: taxAmount,
       total: total
     }
   };
@@ -103,14 +107,23 @@ function updateOrder() {
   // For my fifth step we will update the order display on the page. Writing the values from customerOrder into the summary elements using .textContent, and using if/else condition when no toppings are selected
 
   displayQty.textContent = customerOrder.pizza.quantity;
-  displayCrust.textContent = customerOrder.pizza.crust;
+  displayCrust.textContent = customerOrder.pizza.crust + " ($" + crustPrice.toFixed(2) + ")";
 
+  displayToppings.innerHTML = "";
   if (customerOrder.pizza.toppings.length === 0) {
-    displayToppings.textContent = "None";
+    const emptyItem = document.createElement("li");
+    emptyItem.textContent = "None selected";
+    displayToppings.appendChild(emptyItem);
   } else {
-    displayToppings.textContent = customerOrder.pizza.toppings.join(", ");
+    for (let i = 0; i < customerOrder.pizza.toppings.length; i++) {
+      const item = document.createElement("li");
+      item.textContent = customerOrder.pizza.toppings[i];
+      displayToppings.appendChild(item);
+    }
   }
 
+  displaySubtotal.textContent = "$" + customerOrder.pricing.subtotal.toFixed(2);
+  displayTax.textContent = "$" + customerOrder.pricing.tax.toFixed(2);
   displayTotal.textContent = "$" + customerOrder.pricing.total.toFixed(2);
   // .toFixed(2) formats the total to two decimal places (like 14.04)
 
@@ -124,6 +137,13 @@ form.addEventListener("change", function() {
 
 qtyInput.addEventListener("input", function () {
     updateOrder();
+});
+
+form.addEventListener("reset", function () {
+    orderMessage.textContent = "";
+    setTimeout(function () {
+        updateOrder();
+    }, 0);
 });
 
 updateOrder();
